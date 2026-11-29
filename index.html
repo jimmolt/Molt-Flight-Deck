@@ -23,10 +23,9 @@
     --accent:#4dd0ff;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{height:100%;background:var(--bg);color:var(--txt);
+  html,body{background:var(--bg);color:var(--txt);
     font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:hidden}
-  body{display:grid;grid-template-rows:auto minmax(900px,1fr) auto;gap:14px;padding:16px 22px;min-height:100%}
-  html{height:auto}
+  body{display:grid;grid-template-rows:auto minmax(820px,1fr) auto;gap:14px;padding:16px 22px;min-height:100vh}
   body.kiosk,body.kiosk *{cursor:none}
   .mono{font-family:"SF Mono",Consolas,"Roboto Mono",monospace}
 
@@ -86,7 +85,7 @@
   .aprow .w{font-size:13px;color:var(--dim);min-width:112px;text-align:right}
 
   /* ---------- 7 day ---------- */
-  #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:1;min-height:0}
+  #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;flex:none}
   .day{background:var(--panel2);border:1px solid var(--line);border-top-width:6px;border-radius:12px;
     padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
   .day.GO{border-top-color:var(--good)} .day.FAIR{border-top-color:var(--fair)}
@@ -105,7 +104,7 @@
   .win small{display:block;color:var(--dim);font-size:11px}
   .dstats{width:100%;font-size:12.5px;color:var(--dim);display:grid;grid-template-columns:auto auto;gap:3px 6px}
   .dstats b{color:var(--txt);font-weight:500;text-align:right}
-  .strip{width:100%;display:flex;flex-direction:column;gap:2px;margin-top:auto}
+  .strip{width:100%;display:flex;flex-direction:column;gap:2px;margin-top:4px}
   .strip .bars{display:flex;gap:2px;height:46px;align-items:stretch}
   .strip .bars div{flex:1;border-radius:2px;background:var(--none)}
   .strip .bars .g{background:var(--good)} .strip .bars .f{background:var(--fair)} .strip .bars .b{background:var(--bad)}
@@ -119,11 +118,23 @@
     .clock .t{font-size:34px} .clock.z .t{font-size:24px}
     main{grid-template-columns:1fr}
     #days{grid-template-columns:repeat(7,150px);overflow-x:auto;padding-bottom:6px}
-    .day{min-height:520px}
+    .radarbox{display:block}
+    .radarimg{height:auto;width:100%}
+    .radarside{margin-top:10px}
     .aprow{min-height:46px}
     .hd .id{font-size:36px}
     footer{flex-direction:column;align-items:flex-start;gap:8px}
   }
+
+  .radarbox{display:grid;grid-template-columns:auto 1fr;grid-template-rows:minmax(0,1fr);gap:16px;flex:1;min-height:0}
+  .radarimg{height:100%;aspect-ratio:600/550;background:#0b1220;border-radius:12px;overflow:hidden;position:relative;border:1px solid var(--line)}
+  .radarimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+  .radarerr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:16px}
+  .radarside{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+  .radarside .rl{font-size:20px;font-weight:600}
+  .radarside .rs{font-size:13px;color:var(--dim);margin-top:4px;line-height:1.4}
+  .scale{display:flex;gap:3px;margin-top:14px;max-width:260px} .scale i{flex:1;height:12px;border-radius:3px}
+  .scalel{display:flex;justify-content:space-between;max-width:260px;font-size:11px;color:var(--faint);margin-top:3px}
 
   footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint);gap:20px}
   .legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -153,6 +164,17 @@
   <section>
     <h2>7-day VFR outlook · daylight hours <span id="fcAge"></span></h2>
     <div id="days"></div>
+    <h2 style="margin-top:14px">Radar · <span id="radarName">Hastings, NE (KUEX)</span> <span id="radarAge"></span></h2>
+    <div class="radarbox">
+      <div class="radarimg"><img id="radarImg" alt="NWS radar loop" referrerpolicy="no-referrer"><div id="radarErr" class="radarerr" style="display:none">Radar unavailable</div></div>
+      <div class="radarside">
+        <div class="rl">Base reflectivity loop</div>
+        <div class="rs">National Weather Service · refreshes every 5 min</div>
+        <div class="scale"><i style="background:#58c8f0"></i><i style="background:#27b24a"></i><i style="background:#ffe600"></i><i style="background:#ff9a00"></i><i style="background:#ff2a2a"></i><i style="background:#c040e0"></i></div>
+        <div class="scalel"><span>Light</span><span>Heavy</span></div>
+        <div class="rs" style="margin-top:14px">Check where rain or snow is moving before picking a flying window.</div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -184,6 +206,7 @@ const CONFIG = {
     { id: "KOLU", name: "Columbus Municipal",        lat: 41.4480, lon: -97.3427 },
     { id: "KOFK", name: "Norfolk – Karl Stefan",     lat: 41.9855, lon: -97.4350 },
   ],
+  radarSite: "KUEX",   // Hastings, NE radar. Other nearby sites: KOAX (Omaha), KLNX (North Platte)
   forecastAirport: "KBVN",      // 7-day forecast point (falls back to home lat/lon if not found)
   dayStartHour: 7, dayEndHour: 19,  // hours shown in each day's strip (clipped to sunrise–sunset)
   metarRefreshMin: 5,
@@ -589,6 +612,13 @@ setInterval(loadForecast, CONFIG.forecastRefreshMin*60000);
 setInterval(renderAirports, 60000);
 setInterval(() => { sel = (sel + 1) % CONFIG.airports.length; renderAirports(); }, 20000);   // rotate the detail card   // keep "x min ago" fresh
 if (new URLSearchParams(location.search).has("kiosk")) document.body.classList.add("kiosk");   // hides the mouse cursor on the TV
+function loadRadar(){
+  const img = $("radarImg"), err = $("radarErr");
+  img.onload = () => { err.style.display = "none"; $("radarAge").textContent = "· updated " + new Date().toLocaleTimeString("en-US",{timeZone:CONFIG.tz,hour:"numeric",minute:"2-digit"}); };
+  img.onerror = () => { err.style.display = "flex"; };
+  img.src = "https://radar.weather.gov/ridge/standard/" + CONFIG.radarSite + "_loop.gif?t=" + Date.now();
+}
+loadRadar(); setInterval(loadRadar, 5*60000);
 // Pi kiosk: hard reload once a day to clear any leaks
 setTimeout(() => location.reload(), 24*3600000);
 </script>
