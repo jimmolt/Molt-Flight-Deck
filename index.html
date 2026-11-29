@@ -119,22 +119,26 @@
     main{grid-template-columns:1fr}
     #days{grid-template-columns:repeat(7,150px);overflow-x:auto;padding-bottom:6px}
     .radarbox{display:block}
+    .radarcol{display:block}
     .radarimg{height:auto;width:100%}
-    .radarside{margin-top:10px}
+    .windbox{height:380px;margin-top:12px}
     .aprow{min-height:46px}
     .hd .id{font-size:36px}
     footer{flex-direction:column;align-items:flex-start;gap:8px}
   }
 
   .radarbox{display:grid;grid-template-columns:auto 1fr;grid-template-rows:minmax(0,1fr);gap:16px;flex:1;min-height:0}
+  .radarcol{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0}
+  .radarlegend{width:0;min-width:100%}
+  .windbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1220;min-height:0}
+  .windbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .windtag{position:absolute;left:10px;top:8px;background:rgba(7,11,18,.78);padding:3px 10px;border-radius:12px;font-size:12px;letter-spacing:.06em;color:var(--txt);pointer-events:none}
   .radarimg{height:100%;aspect-ratio:600/550;background:#0b1220;border-radius:12px;overflow:hidden;position:relative;border:1px solid var(--line)}
   .radarimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
   .radarerr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:16px}
-  .radarside{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-  .radarside .rl{font-size:20px;font-weight:600}
-  .radarside .rs{font-size:13px;color:var(--dim);margin-top:4px;line-height:1.4}
-  .scale{display:flex;gap:3px;margin-top:14px;max-width:260px} .scale i{flex:1;height:12px;border-radius:3px}
-  .scalel{display:flex;justify-content:space-between;max-width:260px;font-size:11px;color:var(--faint);margin-top:3px}
+  .scale{display:flex;gap:3px} .scale i{flex:1;height:10px;border-radius:3px}
+  .scalel{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--faint);margin-top:3px;white-space:nowrap}
+  .scalel span:nth-child(2){overflow:hidden;text-overflow:ellipsis;min-width:0}
 
   footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint);gap:20px}
   .legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -164,16 +168,16 @@
   <section>
     <h2>7-day VFR outlook · daylight hours <span id="fcAge"></span></h2>
     <div id="days"></div>
-    <h2 style="margin-top:14px">Radar · <span id="radarName">Hastings, NE (KUEX)</span> <span id="radarAge"></span></h2>
+    <h2 style="margin-top:14px">Radar &amp; wind · <span id="radarName">Hastings, NE (KUEX)</span> <span id="radarAge"></span></h2>
     <div class="radarbox">
-      <div class="radarimg"><img id="radarImg" alt="NWS radar loop" referrerpolicy="no-referrer"><div id="radarErr" class="radarerr" style="display:none">Radar unavailable</div></div>
-      <div class="radarside">
-        <div class="rl">Base reflectivity loop</div>
-        <div class="rs">National Weather Service · refreshes every 5 min</div>
-        <div class="scale"><i style="background:#58c8f0"></i><i style="background:#27b24a"></i><i style="background:#ffe600"></i><i style="background:#ff9a00"></i><i style="background:#ff2a2a"></i><i style="background:#c040e0"></i></div>
-        <div class="scalel"><span>Light</span><span>Heavy</span></div>
-        <div class="rs" style="margin-top:14px">Check where rain or snow is moving before picking a flying window.</div>
+      <div class="radarcol">
+        <div class="radarimg"><img id="radarImg" alt="NWS radar loop" referrerpolicy="no-referrer"><div id="radarErr" class="radarerr" style="display:none">Radar unavailable</div></div>
+        <div class="radarlegend">
+          <div class="scale"><i style="background:#58c8f0"></i><i style="background:#27b24a"></i><i style="background:#ffe600"></i><i style="background:#ff9a00"></i><i style="background:#ff2a2a"></i><i style="background:#c040e0"></i></div>
+          <div class="scalel"><span>Light</span><span>Base reflectivity loop · NWS · refreshes every 5 min</span><span>Heavy</span></div>
+        </div>
       </div>
+      <div class="windbox"><iframe id="windMap" title="Wind map" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="windtag">Surface wind · mph</div></div>
     </div>
   </section>
 </main>
@@ -206,6 +210,7 @@ const CONFIG = {
     { id: "KOLU", name: "Columbus Municipal",        lat: 41.4480, lon: -97.3427 },
     { id: "KOFK", name: "Norfolk – Karl Stefan",     lat: 41.9855, lon: -97.4350 },
   ],
+  windCenter: { lat: 41.7, lon: -98.4, zoom: 7 },   // wind map view
   radarSite: "KUEX",   // Hastings, NE radar. Other nearby sites: KOAX (Omaha), KLNX (North Platte)
   forecastAirport: "KBVN",      // 7-day forecast point (falls back to home lat/lon if not found)
   dayStartHour: 7, dayEndHour: 19,  // hours shown in each day's strip (clipped to sunrise–sunset)
@@ -623,6 +628,12 @@ function loadRadar(){
   img.src = "https://radar.weather.gov/ridge/standard/" + CONFIG.radarSite + "_loop.gif?t=" + Date.now();
 }
 loadRadar(); setInterval(loadRadar, 5*60000);
+function loadWind(){
+  const c = CONFIG.windCenter;
+  $("windMap").src = "https://embed.windy.com/embed2.html?lat=" + c.lat + "&lon=" + c.lon + "&detailLat=" + c.lat + "&detailLon=" + c.lon +
+    "&zoom=" + c.zoom + "&level=surface&overlay=wind&product=ecmwf&menu=&message=&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1";
+}
+loadWind(); setInterval(loadWind, 3*3600000);   // Windy animates and updates itself; this just re-syncs it every few hours
 // Pi kiosk: hard reload once a day to clear any leaks
 setTimeout(() => location.reload(), 24*3600000);
 </script>
