@@ -24,8 +24,10 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;background:var(--bg);color:var(--txt);
-    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow:hidden;cursor:none}
-  body{display:grid;grid-template-rows:auto 1fr auto;gap:14px;padding:16px 22px}
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;overflow-x:hidden}
+  body{display:grid;grid-template-rows:auto minmax(900px,1fr) auto;gap:14px;padding:16px 22px;min-height:100%}
+  html{height:auto}
+  body.kiosk,body.kiosk *{cursor:none}
   .mono{font-family:"SF Mono",Consolas,"Roboto Mono",monospace}
 
   /* ---------- header ---------- */
@@ -94,7 +96,7 @@
   .day .ic{font-size:34px;line-height:1}
   .day .tmp{font-size:19px}
   .day .tmp span{color:var(--dim);font-size:15px}
-  .verdict{font-size:15px;font-weight:700;letter-spacing:.12em;padding:4px 10px;border-radius:7px;width:100%;text-align:center}
+  .verdict{font-size:clamp(11px,.8vw,15px);white-space:nowrap;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:7px;width:100%;text-align:center}
   .GO .verdict{background:rgba(46,204,113,.16);color:var(--good)}
   .FAIR .verdict{background:rgba(255,185,56,.16);color:var(--fair)}
   .NOGO .verdict{background:rgba(255,77,77,.16);color:var(--bad)}
@@ -109,6 +111,19 @@
   .strip .bars .g{background:var(--good)} .strip .bars .f{background:var(--fair)} .strip .bars .b{background:var(--bad)}
   .strip .ax{display:flex;justify-content:space-between;font-size:10px;color:var(--faint)}
   .why{font-size:11px;color:var(--faint);text-align:center;min-height:26px;line-height:1.25}
+
+  /* narrow screens (laptop windows, tablets, phones): stack panels, scroll the forecast sideways */
+  @media (max-width:1100px){
+    body{grid-template-rows:auto auto auto;padding:12px}
+    header{flex-wrap:wrap}
+    .clock .t{font-size:34px} .clock.z .t{font-size:24px}
+    main{grid-template-columns:1fr}
+    #days{grid-template-columns:repeat(7,150px);overflow-x:auto;padding-bottom:6px}
+    .day{min-height:520px}
+    .aprow{min-height:46px}
+    .hd .id{font-size:36px}
+    footer{flex-direction:column;align-items:flex-start;gap:8px}
+  }
 
   footer{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--faint);gap:20px}
   .legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -573,6 +588,7 @@ setInterval(loadMetars, CONFIG.metarRefreshMin*60000);
 setInterval(loadForecast, CONFIG.forecastRefreshMin*60000);
 setInterval(renderAirports, 60000);
 setInterval(() => { sel = (sel + 1) % CONFIG.airports.length; renderAirports(); }, 20000);   // rotate the detail card   // keep "x min ago" fresh
+if (new URLSearchParams(location.search).has("kiosk")) document.body.classList.add("kiosk");   // hides the mouse cursor on the TV
 // Pi kiosk: hard reload once a day to clear any leaks
 setTimeout(() => location.reload(), 24*3600000);
 </script>
