@@ -309,6 +309,10 @@ function normNWS(id, p){
   const ft = v => v == null ? null : Math.round(v*3.28084/100)*100;
   const kt = v => v == null ? null : Math.round(v/1.852);
   const layers = (p.cloudLayers || []).map(l => ({ cover: l.amount, base: l.base && l.base.value != null ? ft(l.base.value) : null }));
+  if (!layers.length && p.rawMessage){            // NWS sometimes leaves cloudLayers empty: read them from the raw METAR
+    const re = /\b(FEW|SCT|BKN|OVC|VV)(\d{3})/g; let mm;
+    while ((mm = re.exec(p.rawMessage))) layers.push({ cover: mm[1] === "VV" ? "OVC" : mm[1], base: parseInt(mm[2],10)*100 });
+  }
   let vis = p.visibility && p.visibility.value != null ? Math.round(p.visibility.value/1609.34*10)/10 : null;
   const ceil = ceilingOf(layers);
   let alt = p.barometricPressure && p.barometricPressure.value != null ? p.barometricPressure.value*0.0002953 : null;
