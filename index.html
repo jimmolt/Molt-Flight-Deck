@@ -324,9 +324,19 @@ function normNWS(id, p){
   const am = /\sA(\d{4})(\s|$)/.exec(p.rawMessage || ""); if (am) alt = parseInt(am[1],10)/100;
   const wd = p.windDirection && p.windDirection.value != null ? Math.round(p.windDirection.value) : null;
   const ws = kt(p.windSpeed && p.windSpeed.value);
+  let wdir = ws === 0 ? 0 : wd, wspd = ws, wgst = kt(p.windGust && p.windGust.value) || null;
+  let temp = p.temperature && p.temperature.value, dewp = p.dewpoint && p.dewpoint.value;
+  const raw = p.rawMessage || "";
+  // NWS sometimes blanks decoded fields that are present in the raw METAR: decode them ourselves
+  const wm = /\s(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT/.exec(raw);
+  if (wm && wspd == null){ wspd = parseInt(wm[2],10); wdir = wm[1] === "VRB" ? "VRB" : parseInt(wm[1],10); wgst = wm[3] ? parseInt(wm[3],10) : null; }
+  if (wspd === 0) wdir = 0;
+  const tm = /\s(M?\d{2})\/(M?\d{2})?\s/.exec(raw);
+  const tnum = x => x == null ? null : parseInt(x.replace("M","-"),10);
+  if (tm && temp == null){ temp = tnum(tm[1]); if (dewp == null) dewp = tnum(tm[2]); }
+  if (vis == null){ const vm = /\s(?:(\d+)\s)?(\d+)(?:\/(\d+))?SM/.exec(raw); if (vm) vis = (vm[1] ? parseInt(vm[1],10) : 0) + (vm[3] ? parseInt(vm[2],10)/parseInt(vm[3],10) : parseInt(vm[2],10)); }
   return { id, obs: p.timestamp ? Date.parse(p.timestamp) : null, cat: calcCategory(vis, ceil),
-    wdir: (ws === 0 ? 0 : wd), wspd: ws, wgst: kt(p.windGust && p.windGust.value) || null, vis, ceil, sky: skyText(layers),
-    temp: p.temperature && p.temperature.value, dewp: p.dewpoint && p.dewpoint.value, altim: alt, raw: p.rawMessage || "" };
+    wdir, wspd, wgst, vis, ceil, sky: skyText(layers), temp, dewp, altim: alt, raw };
 }
 
 async function loadMetars(){
@@ -335,7 +345,7 @@ async function loadMetars(){
     if (DEMO) throw new Error("demo");
     // Primary: National Weather Service station observations (CORS-enabled, no key)
     const res = await Promise.allSettled(CONFIG.airports.map(a =>
-      getJSON("https://api.weather.gov/stations/" + a.id + "/observations/latest", false).then(j => normNWS(a.id, j.properties))));
+      getJSON("https://api.weather.gov/stations/" + a.id + "/observations?limit=4", false).then(j => { const f = (j.features || []).find(x => x.properties && x.properties.rawMessage) || (j.features || [])[0]; return normNWS(a.id, f.properties); })));
     const o = {}; res.forEach(r => { if (r.status === "fulfilled" && r.value.obs) o[r.value.id] = r.value; });
     if (Object.keys(o).length) out = o;
     // Fallback: AviationWeather.gov (needs a CORS proxy from a browser)
