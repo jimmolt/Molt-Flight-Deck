@@ -45,7 +45,7 @@
   .banner.err{border-color:var(--bad);color:var(--bad)}
 
   /* ---------- main ---------- */
-  main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;min-height:0}
+  main{display:grid;grid-template-columns:clamp(440px,30%,600px) minmax(0,1fr);gap:16px;min-height:0}
   section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;
     display:flex;flex-direction:column;min-height:0}
   section>h2{font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--dim);font-weight:600;
@@ -119,26 +119,19 @@
     main{grid-template-columns:1fr}
     #days{grid-template-columns:repeat(7,150px);overflow-x:auto;padding-bottom:6px}
     .radarbox{display:block}
-    .radarcol{display:block}
-    .radarimg{height:auto;width:100%}
-    .windbox{height:380px;margin-top:12px}
+    .windbox{height:420px;margin-top:12px}
     .aprow{min-height:46px}
     .hd .id{font-size:36px}
     footer{flex-direction:column;align-items:flex-start;gap:8px}
   }
 
-  .radarbox{display:grid;grid-template-columns:auto 1fr;grid-template-rows:minmax(0,1fr);gap:16px;flex:1;min-height:0}
-  .radarcol{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:8px;min-height:0}
-  .radarlegend{width:0;min-width:100%}
-  .windbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1220;min-height:0}
-  .windbox iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .windtag{position:absolute;left:10px;top:8px;background:rgba(7,11,18,.78);padding:3px 10px;border-radius:12px;font-size:12px;letter-spacing:.06em;color:var(--txt);pointer-events:none}
-  .radarimg{height:100%;aspect-ratio:600/550;background:#0b1220;border-radius:12px;overflow:hidden;position:relative;border:1px solid var(--line)}
-  .radarimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-  .radarerr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:16px}
-  .scale{display:flex;gap:3px} .scale i{flex:1;height:10px;border-radius:3px}
-  .scalel{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--faint);margin-top:3px;white-space:nowrap}
-  .scalel span:nth-child(2){overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .radarbox{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr);gap:12px;flex:1;min-height:0}
+  .windbox{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0b1220;min-height:0;min-width:0}
+  .windbox iframe{flex:1;min-height:0;width:100%;border:0;background:#0b1220}
+  .chips{display:flex;gap:6px;padding:7px 8px;background:var(--panel2);flex:none;overflow-x:auto}
+  .chips button{background:transparent;border:1px solid var(--line);color:var(--dim);border-radius:14px;padding:4px 13px;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .chips button:hover{color:var(--txt);border-color:var(--accent)}
+  .chips button.on{background:var(--accent);border-color:var(--accent);color:#04121c}
 
   #gear{background:none;border:1px solid var(--line);color:var(--dim);width:42px;height:42px;border-radius:50%;padding:9px;cursor:pointer;align-self:center}
   #gear:hover{color:var(--txt);border-color:var(--accent)}
@@ -197,16 +190,10 @@
   <section>
     <h2>7-day VFR outlook · daylight hours <span id="fcAge"></span></h2>
     <div id="days"></div>
-    <h2 style="margin-top:14px">Radar &amp; wind · <span id="radarName">Hastings, NE (KUEX)</span> <span id="radarAge"></span></h2>
+    <h2 style="margin-top:14px">Weather maps <span>click a button on each map to change its layer</span></h2>
     <div class="radarbox">
-      <div class="radarcol">
-        <div class="radarimg"><img id="radarImg" alt="NWS radar loop" referrerpolicy="no-referrer"><div id="radarErr" class="radarerr" style="display:none">Radar unavailable</div></div>
-        <div class="radarlegend">
-          <div class="scale"><i style="background:#58c8f0"></i><i style="background:#27b24a"></i><i style="background:#ffe600"></i><i style="background:#ff9a00"></i><i style="background:#ff2a2a"></i><i style="background:#c040e0"></i></div>
-          <div class="scalel"><span>Light</span><span>Base reflectivity loop · NWS · refreshes every 5 min</span><span>Heavy</span></div>
-        </div>
-      </div>
-      <div class="windbox"><iframe id="windMap" title="Wind map" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe><div class="windtag">Surface wind · mph</div></div>
+      <div class="windbox"><div class="chips" id="chips0"></div><iframe id="windMap0" title="Weather map 1" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+      <div class="windbox"><div class="chips" id="chips1"></div><iframe id="windMap1" title="Weather map 2" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
     </div>
   </section>
 </main>
@@ -710,7 +697,6 @@ async function resolveAll(s){
   try {
     const p = await getJSON("https://api.weather.gov/points/" + z.lat.toFixed(4) + "," + z.lon.toFixed(4), false);
     radar = p.properties.radarStation || radar; tz = p.properties.timeZone || tz;
-    try { radarName = (await getJSON("https://api.weather.gov/radar/stations/" + radar, false)).properties.name || ""; } catch(e){}
   } catch(e){}
   return { r: { key: keyOf(s), zip: s.zip, place: z.place, lat: z.lat, lon: z.lon, radar, radarName, tz, home: s.home, airports }, airports };
 }
@@ -720,11 +706,10 @@ function applyResolved(r){
   CONFIG.home = { name: r.place, lat: r.lat, lon: r.lon };
   CONFIG.radarSite = r.radar; CONFIG.windCenter = { lat: r.lat, lon: r.lon, zoom: 7 }; CONFIG.tz = r.tz || CONFIG.tz;
   $("loc").textContent = r.place + " " + r.zip;
-  $("radarName").textContent = r.radar + (r.radarName ? " · " + r.radarName : "");
   sel = Math.max(0, CONFIG.airports.findIndex(a => a.id === r.home));
   metars = {}; metarOK = 0; forecast = null; forecastOK = 0;
   tickClock(); renderAirports(); renderDays();
-  loadMetars(); loadForecast(); loadRadar(); loadWind();
+  loadMetars(); loadForecast(); loadWind();
 }
 
 /* ---- settings form ---- */
@@ -830,19 +815,29 @@ setInterval(loadForecast, CONFIG.forecastRefreshMin*60000);
 setInterval(renderAirports, 60000);
 setInterval(() => { sel = (sel + 1) % CONFIG.airports.length; renderAirports(); }, 20000);   // rotate the detail card
 if (new URLSearchParams(location.search).has("kiosk")) document.body.classList.add("kiosk");   // dims the settings button on the TV
-function loadRadar(){
-  const img = $("radarImg"), err = $("radarErr");
-  img.onload = () => { err.style.display = "none"; $("radarAge").textContent = "· updated " + new Date().toLocaleTimeString("en-US",{timeZone:CONFIG.tz,hour:"numeric",minute:"2-digit"}); };
-  img.onerror = () => { err.style.display = "flex"; };
-  img.src = "https://radar.weather.gov/ridge/standard/" + CONFIG.radarSite + "_loop.gif?t=" + Date.now();
+/* ---- two Windy maps: left = weather radar, right = wind; each switchable ---- */
+const MAP_LAYERS = [["radar","Radar"],["wind","Wind"],["gust","Gusts"],["rain","Rain"],["clouds","Clouds"],["temp","Temp"],["satellite","Satellite"]];
+const LS_MAPS = "flightWeather.maps";
+let mapSel = (() => { const v = lsGet(LS_MAPS); const ok = x => MAP_LAYERS.some(l => l[0] === x);
+  return Array.isArray(v) && v.length === 2 && ok(v[0]) && ok(v[1]) ? v : ["radar","wind"]; })();
+function windyUrl(layer){
+  const c = CONFIG.windCenter, product = layer === "radar" ? "radar" : layer === "satellite" ? "satellite" : "ecmwf";
+  return "https://embed.windy.com/embed2.html?lat=" + c.lat + "&lon=" + c.lon + "&detailLat=" + c.lat + "&detailLon=" + c.lon +
+    "&zoom=" + c.zoom + "&level=surface&overlay=" + layer + "&product=" + product + "&menu=&message=&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1";
 }
-setInterval(loadRadar, 5*60000);
-function loadWind(){
-  const c = CONFIG.windCenter;
-  $("windMap").src = "https://embed.windy.com/embed2.html?lat=" + c.lat + "&lon=" + c.lon + "&detailLat=" + c.lat + "&detailLon=" + c.lon +
-    "&zoom=" + c.zoom + "&level=surface&overlay=wind&product=ecmwf&menu=&message=&marker=&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=mph&metricTemp=%C2%B0F&radarRange=-1";
+function buildMaps(){
+  [0,1].forEach(i => {
+    const box = $("chips" + i); box.replaceChildren();
+    MAP_LAYERS.forEach(([key, label]) => {
+      const b = el("button", key === mapSel[i] ? "on" : "", label); b.type = "button";
+      b.onclick = () => { mapSel[i] = key; lsSet(LS_MAPS, mapSel); [...box.children].forEach(x => x.classList.toggle("on", x === b)); $("windMap" + i).src = windyUrl(key); };
+      box.append(b);
+    });
+  });
 }
+function loadWind(){ [0,1].forEach(i => { $("windMap" + i).src = windyUrl(mapSel[i]); }); }
 setInterval(loadWind, 3*3600000);   // Windy animates and updates itself; this just re-syncs it every few hours
+buildMaps();
 boot();
 // Pi kiosk: hard reload once a day to clear any leaks
 setTimeout(() => location.reload(), 24*3600000);
